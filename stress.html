@@ -1,0 +1,2847 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stress check </title>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --accent:#2b87f0;
+      --accent-2:#1b6ed8;
+      --muted:#6b7280;
+      --success:#16a34a;
+      --warning:#f59e0b;
+      --danger:#ef4444;
+      --radius:12px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      --purple:#8b5cf6;
+      --teal:#14b8a6;
+      --pink:#ec4899;
+      --text-dark:#111827;
+      --text-light:#f8fafc;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;
+      background: linear-gradient(180deg, #eef6ff 0%, var(--bg) 100%);
+      padding:20px;
+      color:var(--text-dark);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      transition: all 0.3s ease;
+    }
+
+    .container{
+      max-width:1080px;
+      margin:20px auto;
+      background:transparent;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:18px;
+      flex-wrap: wrap;
+    }
+    h1{
+      font-size:1.5rem;
+      margin:0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-icon {
+      color: var(--accent);
+    }
+    p.lead{
+      margin:0;
+      color:var(--muted);
+      font-size:0.95rem;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 420px;
+      gap:18px;
+    }
+    @media (max-width:900px){
+      .grid{grid-template-columns: 1fr;}
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow: 0 6px 18px rgba(15,23,42,0.06);
+      padding:18px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      color: var(--text-dark);
+    }
+    .card:hover {
+      box-shadow: 0 10px 25px rgba(15,23,42,0.08);
+    }
+
+    .question{
+      margin-bottom:14px;
+      padding:12px;
+      border-radius:10px;
+      background:linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      border:1px solid rgba(15,23,42,0.04);
+      transition: all 0.2s ease;
+    }
+    .question:hover {
+      border-color: rgba(43,135,240,0.2);
+    }
+    .qtext{
+      margin:0 0 8px 0;
+      font-weight:600;
+      color: var(--text-dark);
+    }
+    .options{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .opt{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:8px;
+      border:1px solid rgba(15,23,42,0.06);
+      cursor:pointer;
+      user-select:none;
+      background:#fff;
+      transition: all 0.2s ease;
+      color: var(--text-dark);
+    }
+    .opt:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    }
+    .opt input{display:none;}
+    .opt.selected{
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:#fff;
+      border-color:transparent;
+      box-shadow:0 6px 14px rgba(43,135,240,0.12);
+      transform: translateY(-2px);
+    }
+
+    .btn{
+      background:var(--accent);
+      color:#fff;
+      padding:10px 14px;
+      border-radius:10px;
+      border:0;
+      cursor:pointer;
+      font-weight:700;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:hover {
+      background: var(--accent-2);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(43,135,240,0.2);
+    }
+    .btn.secondary{
+      background:#fff;
+      color:var(--accent-2);
+      border:1px solid rgba(43,135,240,0.12);
+    }
+    .btn.secondary:hover {
+      background: rgba(43,135,240,0.05);
+      border-color: rgba(43,135,240,0.3);
+    }
+    .btn.danger {
+      background: var(--danger);
+    }
+    .btn.danger:hover {
+      background: #dc2626;
+    }
+    .btn.success {
+      background: var(--success);
+    }
+    .btn.success:hover {
+      background: #15803d;
+    }
+
+    .result-title{font-weight:800; margin:0 0 8px 0; color: var(--text-dark);}
+    .result-desc{color:var(--muted); margin:0 0 12px 0;}
+
+    .badge{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      font-weight:700;
+      color:#fff;
+    }
+    .badge.low{background:var(--success);}
+    .badge.moderate{background:var(--warning);}
+    .badge.high{background:var(--danger);}
+
+    .sugg{margin-top:12px; color:var(--muted); line-height:1.5;}
+    .small{font-size:0.85rem; color:var(--muted);}
+
+    /* breathing circle */
+    .breath{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:10px;
+      padding:14px;
+    }
+    .circle{
+      width:160px;
+      height:160px;
+      border-radius:50%;
+      background:linear-gradient(180deg, #ffffff, #f3fbff);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border:6px solid rgba(43,135,240,0.08);
+      transition: all 1s ease;
+    }
+    .circle.expanded{transform:scale(1.28); border-color: rgba(27,110,216,0.18); box-shadow: 0 20px 40px rgba(27,110,216,0.06);}
+    .circle span{font-weight:700; color:var(--accent-2);}
+
+    footer{
+      margin-top:18px;
+      text-align:center;
+      color:var(--muted);
+      font-size:0.9rem;
+      padding-top: 18px;
+      border-top: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .controls{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+    .history{
+      margin-top:12px;
+    }
+
+    /* accessibility focus */
+    .opt:focus{outline:3px solid rgba(43,135,240,0.14);}
+
+    /* NEW STYLES FOR ADDED FEATURES */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .feature-card {
+      padding: 14px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--card);
+      color: var(--text-dark);
+    }
+    .feature-card:hover {
+      transform: translateY(-4px);
+    }
+    .feature-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+      padding: 12px;
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .feature-card:nth-child(1) .feature-icon {
+      background: rgba(139, 92, 246, 0.1);
+      color: var(--purple);
+    }
+    .feature-card:nth-child(2) .feature-icon {
+      background: rgba(20, 184, 166, 0.1);
+      color: var(--teal);
+    }
+    .feature-card:nth-child(3) .feature-icon {
+      background: rgba(236, 72, 153, 0.1);
+      color: var(--pink);
+    }
+    .feature-card:nth-child(4) .feature-icon {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+    }
+    
+    .feature-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+      color: var(--text-dark);
+    }
+    
+    .feature-desc {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    
+    .progress-section {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(0,0,0,0.05);
+    }
+    
+    .progress-bar {
+      height: 8px;
+      background: rgba(0,0,0,0.05);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+    
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .modal-content {
+      background: white;
+      border-radius: var(--radius);
+      padding: 24px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      color: var(--text-dark);
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text-dark);
+    }
+    
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    
+    .daily-tips {
+      background: linear-gradient(135deg, rgba(43,135,240,0.05), rgba(27,110,216,0.05));
+      padding: 14px;
+      border-radius: 10px;
+      margin-top: 18px;
+    }
+    
+    .daily-tips h4 {
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-dark);
+    }
+    
+    .tip-content {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-dark);
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+    
+    .stat-card {
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+      background: rgba(0,0,0,0.02);
+    }
+    
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--text-dark);
+    }
+    
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    
+    .export-btn {
+      margin-top: 12px;
+      width: 100%;
+    }
+    
+    .color-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    
+    .tips-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    
+    .tips-list li {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      display: flex;
+      align-items: center;
+      color: var(--text-dark);
+    }
+    
+    .tips-list li:last-child {
+      border-bottom: none;
+    }
+    
+    .tip-icon {
+      margin-right: 10px;
+      color: var(--accent);
+    }
+    
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: white;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 1001;
+      transform: translateX(150%);
+      transition: transform 0.3s ease;
+      color: var(--text-dark);
+    }
+    
+    .notification.show {
+      transform: translateX(0);
+    }
+    
+    .notification.success {
+      border-left: 4px solid var(--success);
+    }
+    
+    .notification.info {
+      border-left: 4px solid var(--accent);
+    }
+    
+    .dark-mode-toggle {
+      background: none;
+      border: 1px solid rgba(0,0,0,0.1);
+      border-radius: 20px;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    
+    /* DARK MODE STYLES - IMPROVED VISIBILITY */
+    body.dark-mode {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #60a5fa;
+      --accent-2: #3b82f6;
+      --muted: #94a3b8;
+      --text-dark: #f1f5f9;
+      --text-light: #f8fafc;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+      color: #f1f5f9;
+    }
+    
+    body.dark-mode .card {
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    body.dark-mode .question {
+      background: linear-gradient(180deg, #1e293b 0%, #2d3748 100%);
+      border-color: rgba(255,255,255,0.05);
+    }
+    
+    body.dark-mode .opt {
+      background: #2d3748;
+      border-color: rgba(255,255,255,0.05);
+      color: #f1f5f9;
+    }
+    
+    body.dark-mode .opt:hover {
+      background: #374151;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    
+    body.dark-mode .opt.selected {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+    
+    body.dark-mode .qtext {
+      color: #f1f5f9;
+    }
+    
+    body.dark-mode .feature-card {
+      background: #1e293b;
+      color: #f1f5f9;
+    }
+    
+    body.dark-mode .feature-title {
+      color: #f1f5f9;
+    }
+    
+    body.dark-mode .result-title {
+      color: #f1f5f9;
+    }
+    
+    body.dark-mode .tip-content {
+      color: #e2e8f0;
+    }
+    
+    body.dark-mode .modal-content {
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    body.dark-mode .modal-title {
+      color: #f1f5f9;
+    }
+    
+    body.dark-mode .tips-list li {
+      color: #e2e8f0;
+    }
+    
+    body.dark-mode .notification {
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    body.dark-mode .btn.secondary {
+      background: #2d3748;
+      color: var(--accent);
+      border-color: rgba(255,255,255,0.1);
+    }
+    
+    body.dark-mode .btn.secondary:hover {
+      background: #374151;
+    }
+    
+    body.dark-mode .progress-bar {
+      background: rgba(255,255,255,0.05);
+    }
+    
+    body.dark-mode .stat-card {
+      background: rgba(255,255,255,0.03);
+    }
+    
+    body.dark-mode .stat-value {
+      color: #f1f5f9;
+    }
+    
+    body.dark-mode .daily-tips {
+      background: linear-gradient(135deg, rgba(96,165,250,0.05), rgba(59,130,246,0.05));
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    body.dark-mode .dark-mode-toggle {
+      border-color: rgba(255,255,255,0.1);
+      color: #94a3b8;
+    }
+    
+    body.dark-mode .circle {
+      background: linear-gradient(180deg, #1e293b, #2d3748);
+      border-color: rgba(96,165,250,0.1);
+    }
+    
+    body.dark-mode .circle span {
+      color: var(--accent);
+    }
+    
+    body.dark-mode footer {
+      border-top-color: rgba(255,255,255,0.05);
+    }
+    
+    .theme-toggle-icon {
+      transition: transform 0.3s ease;
+    }
+    
+    /* NEW: Vertical sequence layout for charts */
+    .history-section {
+      margin-top: 18px;
+    }
+    
+    .charts-sequence {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 12px;
+    }
+    
+    .chart-container {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    
+    body.dark-mode .chart-container {
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    .chart-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+    }
+    
+    .chart-wrapper {
+      height: 200px;
+      position: relative;
+    }
+    
+    .distribution-wrapper {
+      height: 220px;
+      position: relative;
+    }
+    
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    
+    .history-info {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    
+    .info-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .info-item {
+      color: #e2e8f0;
+    }
+    
+    .info-icon {
+      color: var(--accent);
+    }
+    
+    .quick-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+      margin-bottom: 16px;
+    }
+    
+    @media (max-width: 700px) {
+      .quick-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    
+    .quick-stat {
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+      background: rgba(43,135,240,0.05);
+      border: 1px solid rgba(43,135,240,0.1);
+    }
+    
+    body.dark-mode .quick-stat {
+      background: rgba(96,165,250,0.05);
+      border-color: rgba(96,165,250,0.1);
+    }
+    
+    .quick-stat .value {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    
+    .quick-stat .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    
+    /* NEW: Score breakdown section */
+    .score-breakdown {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(0,0,0,0.08);
+    }
+    
+    body.dark-mode .score-breakdown {
+      border-top-color: rgba(255,255,255,0.08);
+    }
+    
+    .breakdown-item {
+      text-align: center;
+      flex: 1;
+    }
+    
+    .breakdown-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .breakdown-value {
+      color: #f1f5f9;
+    }
+    
+    .breakdown-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    
+    .breakdown-item:nth-child(1) .breakdown-value {
+      color: var(--success);
+    }
+    
+    .breakdown-item:nth-child(2) .breakdown-value {
+      color: var(--warning);
+    }
+    
+    .breakdown-item:nth-child(3) .breakdown-value {
+      color: var(--danger);
+    }
+    
+    .category-guide {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 8px;
+      background: rgba(0,0,0,0.02);
+      border-radius: 6px;
+    }
+    
+    body.dark-mode .category-guide {
+      background: rgba(255,255,255,0.02);
+    }
+    
+    .guide-item {
+      text-align: center;
+      flex: 1;
+    }
+    
+    .guide-range {
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .guide-range {
+      color: #f1f5f9;
+    }
+    
+    .guide-label {
+      font-size: 0.7rem;
+    }
+    
+    /* NEW: Stress Detection & Help Styles */
+    .stress-alert {
+      border-left: 4px solid var(--danger);
+      background: rgba(239, 68, 68, 0.05);
+      padding: 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .stress-alert {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f1f5f9;
+    }
+    
+    .stress-alert.moderate {
+      border-left-color: var(--warning);
+      background: rgba(245, 158, 11, 0.05);
+    }
+    
+    body.dark-mode .stress-alert.moderate {
+      background: rgba(245, 158, 11, 0.1);
+    }
+    
+    .stress-alert.low {
+      border-left-color: var(--success);
+      background: rgba(22, 163, 74, 0.05);
+    }
+    
+    body.dark-mode .stress-alert.low {
+      background: rgba(22, 163, 74, 0.1);
+    }
+    
+    .alert-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    
+    .alert-icon {
+      font-size: 1.2rem;
+    }
+    
+    .alert-title {
+      font-weight: 700;
+      margin: 0;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .alert-title {
+      color: #f1f5f9;
+    }
+    
+    .help-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    
+    .help-card {
+      padding: 14px;
+      border-radius: 8px;
+      text-align: center;
+      background: white;
+      border: 1px solid rgba(0,0,0,0.08);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .help-card {
+      background: #2d3748;
+      border-color: rgba(255,255,255,0.05);
+      color: #f1f5f9;
+    }
+    
+    .help-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+    }
+    
+    body.dark-mode .help-card:hover {
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+    
+    .help-icon {
+      font-size: 20px;
+      margin-bottom: 8px;
+      padding: 10px;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 8px;
+    }
+    
+    .help-card:nth-child(1) .help-icon {
+      background: rgba(43,135,240,0.1);
+      color: var(--accent);
+    }
+    
+    .help-card:nth-child(2) .help-icon {
+      background: rgba(139, 92, 246, 0.1);
+      color: var(--purple);
+    }
+    
+    .help-card:nth-child(3) .help-icon {
+      background: rgba(20, 184, 166, 0.1);
+      color: var(--teal);
+    }
+    
+    .help-card:nth-child(4) .help-icon {
+      background: rgba(236, 72, 153, 0.1);
+      color: var(--pink);
+    }
+    
+    .help-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .help-title {
+      color: #f1f5f9;
+    }
+    
+    .help-desc {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    
+    .resource-list {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0 0 0;
+    }
+    
+    .resource-list li {
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.02);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .resource-list li {
+      background: rgba(255,255,255,0.02);
+      color: #e2e8f0;
+    }
+    
+    .resource-icon {
+      color: var(--accent);
+      font-size: 0.9rem;
+    }
+    
+    .important-notice {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.05), rgba(245, 158, 11, 0.1));
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 20px;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .important-notice {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(245, 158, 11, 0.15));
+      border-color: rgba(245, 158, 11, 0.3);
+      color: #f1f5f9;
+    }
+    
+    .important-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    
+    .important-icon {
+      color: var(--warning);
+      font-size: 1.2rem;
+    }
+    
+    .important-title {
+      font-weight: 700;
+      color: var(--warning);
+      margin: 0;
+    }
+    
+    .important-content {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .important-content {
+      color: #e2e8f0;
+    }
+    
+    .help-action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    
+    .symptom-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    
+    .symptom-item {
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.02);
+      border-left: 3px solid var(--accent);
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .symptom-item {
+      background: rgba(255,255,255,0.02);
+      color: #e2e8f0;
+    }
+    
+    .symptom-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+      color: var(--accent);
+    }
+    
+    .symptom-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    
+    .help-section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(0,0,0,0.1);
+    }
+    
+    body.dark-mode .help-section {
+      border-top-color: rgba(255,255,255,0.1);
+    }
+    
+    .help-section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .help-section-title {
+      color: #f1f5f9;
+    }
+    
+    .intervention-levels {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 20px;
+    }
+    
+    @media (max-width: 700px) {
+      .intervention-levels {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .intervention-card {
+      padding: 18px;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid rgba(0,0,0,0.1);
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .intervention-card {
+      border-color: rgba(255,255,255,0.1);
+      color: #f1f5f9;
+    }
+    
+    .intervention-card.low {
+      border-color: rgba(22, 163, 74, 0.3);
+      background: rgba(22, 163, 74, 0.05);
+    }
+    
+    body.dark-mode .intervention-card.low {
+      background: rgba(22, 163, 74, 0.1);
+      border-color: rgba(22, 163, 74, 0.4);
+    }
+    
+    .intervention-card.moderate {
+      border-color: rgba(245, 158, 11, 0.3);
+      background: rgba(245, 158, 11, 0.05);
+    }
+    
+    body.dark-mode .intervention-card.moderate {
+      background: rgba(245, 158, 11, 0.1);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    
+    .intervention-card.high {
+      border-color: rgba(239, 68, 68, 0.3);
+      background: rgba(239, 68, 68, 0.05);
+    }
+    
+    body.dark-mode .intervention-card.high {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    
+    .intervention-level {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--text-dark);
+    }
+    
+    body.dark-mode .intervention-level {
+      color: #f1f5f9;
+    }
+    
+    .intervention-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    
+    .intervention-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    /* Chart text color adjustments for dark mode */
+    body.dark-mode .chartjs-render-monitor {
+      filter: brightness(1.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <div>
+        <h1><i class="fas fa-brain header-icon"></i> Stress Level Quick Check</h1>
+        <p class="lead">A comprehensive self-assessment tool with tracking, tips, and helpful resources.</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center;">
+        <div class="small">Estimated time: <strong>~2 minutes</strong></div>
+        <button id="themeToggle" class="dark-mode-toggle">
+          <i class="fas fa-moon theme-toggle-icon"></i> Dark Mode
+        </button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: questionnaire -->
+      <main class="card" aria-labelledby="questionnaire-heading">
+        <h2 id="questionnaire-heading"><i class="fas fa-clipboard-list"></i> Quick Stress Questionnaire</h2>
+        <p class="small">Answer honestly. Choose how often you felt or thought a certain way in the last month.</p>
+
+        <form id="stressForm" aria-describedby="form-desc">
+          <div id="form-desc" class="small" style="margin-bottom:12px;color:var(--muted);">Scale: <strong>0</strong>=Never, <strong>1</strong>=Almost never, <strong>2</strong>=Sometimes, <strong>3</strong>=Fairly often, <strong>4</strong>=Very often</div>
+
+          <div id="questions"></div>
+
+          <div class="progress-section">
+            <div class="small"><strong>Progress:</strong> <span id="answeredCount">0</span>/10 questions answered</div>
+            <div class="progress-bar">
+              <div id="progressFill" class="progress-fill" style="width:0%; background: var(--accent);"></div>
+            </div>
+            <div class="progress-labels">
+              <span>0%</span>
+              <span>50%</span>
+              <span>100%</span>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:12px;align-items:center; flex-wrap: wrap;">
+            <button type="submit" class="btn" id="submitBtn">
+              <i class="fas fa-chart-line"></i> Get Result
+            </button>
+            <button type="button" class="btn secondary" id="resetBtn">
+              <i class="fas fa-undo"></i> Reset Answers
+            </button>
+            <button type="button" class="btn secondary" id="saveDraftBtn">
+              <i class="fas fa-save"></i> Save Draft
+            </button>
+            <button type="button" class="btn danger" id="clearHistory">
+              <i class="fas fa-trash"></i> Clear History
+            </button>
+          </div>
+
+          <div class="small" style="margin-top:12px;">
+            <i class="fas fa-lock"></i> Your answers are stored only on your browser (localStorage). No data leaves this page.
+          </div>
+        </form>
+
+        <section id="result" style="display:none;margin-top:18px;" aria-live="polite">
+          <div class="result-card">
+            <p class="result-title" id="scoreText">Your stress score: <span id="scoreVal">0</span> <span id="scoreBadge" class="badge low">Low</span></p>
+            <p class="result-desc" id="categoryText"></p>
+            <div id="suggestions" class="sugg"></div>
+            
+            <!-- STRESS DETECTION & HELP SECTION -->
+            <div id="stressDetection" style="display:none;">
+              <!-- This will be populated based on stress level -->
+            </div>
+          </div>
+        </section>
+
+        <div class="daily-tips">
+          <h4><i class="fas fa-lightbulb"></i> Daily Stress Tip</h4>
+          <p class="tip-content" id="dailyTip">Take 5 deep breaths when you feel overwhelmed. Inhale for 4 seconds, hold for 4, exhale for 6.</p>
+          <button class="btn secondary" id="nextTip" style="margin-top: 8px; font-size: 0.8rem;">
+            <i class="fas fa-redo"></i> Next Tip
+          </button>
+        </div>
+
+        <!-- HELP RESOURCES SECTION -->
+        <div class="help-section">
+          <h3 class="help-section-title"><i class="fas fa-hands-helping"></i> Help & Resources</h3>
+          
+          <div class="help-grid">
+            <div class="help-card" id="therapyHelpBtn">
+              <div class="help-icon">
+                <i class="fas fa-user-md"></i>
+              </div>
+              
+              <div class="help-title">Professional Help</div>
+              <div class="help-desc">Find therapy options</div>
+            </div>
+            <div class="help-card" id="selfHelpBtn">
+              <div class="help-icon">
+                <i class="fas fa-book-medical"></i>
+              </div>
+              <div class="help-title">Self-Help Tools</div>
+              <div class="help-desc">Guided exercises</div>
+            </div>
+            <div class="help-card" id="communityBtn">
+              <div class="help-icon">
+                <i class="fas fa-users"></i>
+              </div>
+              <div class="help-title">Support Groups</div>
+              <div class="help-desc">Find community</div>
+            </div>
+            <div class="help-card" id="educationBtn">
+              <div class="help-icon">
+                <i class="fas fa-graduation-cap"></i>
+              </div>
+              <div class="help-title">Education</div>
+              <div class="help-desc">Learn about stress</div>
+            </div>
+          </div>
+          
+          <div class="important-notice">
+            <div class="important-header">
+              <i class="fas fa-info-circle important-icon"></i>
+              <h4 class="important-title">Important Information</h4>
+            </div>
+            <div class="important-content">
+              <p><strong>This tool is for self-assessment only and not a medical diagnosis.</strong></p>
+              <ul style="margin: 8px 0; padding-left: 20px;">
+                <li>If you're experiencing severe distress, consider speaking with a healthcare professional</li>
+                <li>Consult with a doctor or therapist for personalized advice</li>
+                <li>These resources are educational and not a substitute for professional care</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="symptom-list">
+            <div class="symptom-item">
+              <div class="symptom-title">Physical Symptoms</div>
+              <div class="symptom-desc">Headaches, fatigue, muscle tension, sleep issues</div>
+            </div>
+            <div class="symptom-item">
+              <div class="symptom-title">Emotional Symptoms</div>
+              <div class="symptom-desc">Anxiety, irritability, sadness, overwhelm</div>
+            </div>
+            <div class="symptom-item">
+              <div class="symptom-title">Behavioral Symptoms</div>
+              <div class="symptom-desc">Withdrawal, changes in appetite, procrastination</div>
+            </div>
+            <div class="symptom-item">
+              <div class="symptom-title">Cognitive Symptoms</div>
+              <div class="symptom-desc">Racing thoughts, forgetfulness, poor concentration</div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- RIGHT: side panel - REORGANIZED WITH VERTICAL SEQUENCE -->
+      <aside class="card" aria-labelledby="tools-heading">
+        <h3 id="tools-heading"><i class="fas fa-tools"></i> Tools & History</h3>
+        
+        <!-- Breathing Exercise Section -->
+        <div style="margin-top:8px;">
+          <h4 style="margin:6px 0 8px 0;"><i class="fas fa-wind"></i> Breathing Exercise</h4>
+          <div class="breath card" style="padding:12px;border-radius:10px;">
+            <div class="circle" id="breathCircle" role="img" aria-label="Breathing animation">
+              <span id="breathText">Ready</span>
+            </div>
+            <div class="small" id="breathStage">Start a guided breathing session</div>
+            <div class="controls">
+              <button class="btn" id="startBreath"><i class="fas fa-play"></i> Start 60s</button>
+              <button class="btn" id="startBreath30"><i class="fas fa-play"></i> 30s</button>
+              <button class="btn secondary" id="stopBreath"><i class="fas fa-stop"></i> Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Tools -->
+        <div class="feature-grid">
+          <div class="feature-card" id="quickRelaxBtn">
+            <div class="feature-icon">
+              <i class="fas fa-spa"></i>
+            </div>
+            <div class="feature-title">Quick Relax</div>
+            <div class="feature-desc">2-min guided relaxation</div>
+          </div>
+          <div class="feature-card" id="gratitudeBtn">
+            <div class="feature-icon">
+              <i class="fas fa-heart"></i>
+            </div>
+            <div class="feature-title">Gratitude Journal</div>
+            <div class="feature-desc">Write 3 things you're grateful for</div>
+          </div>
+          <div class="feature-card" id="tipsBtn">
+            <div class="feature-icon">
+              <i class="fas fa-tips"></i>
+            </div>
+            <div class="feature-title">Stress Tips</div>
+            <div class="feature-desc">Personalized advice</div>
+          </div>
+          <div class="feature-card" id="exportBtn">
+            <div class="feature-icon">
+              <i class="fas fa-download"></i>
+            </div>
+            <div class="feature-title">Export Data</div>
+            <div class="feature-desc">Download your history</div>
+          </div>
+        </div>
+
+        <!-- History & Statistics Section - VERTICAL SEQUENCE -->
+        <div class="history-section">
+          <div class="section-header">
+            <h4 style="margin:6px 0 8px 0;"><i class="fas fa-chart-line"></i> History & Statistics</h4>
+            <div class="small" id="historyCount">0 tests completed</div>
+          </div>
+          
+          <!-- Quick Stats -->
+          <div class="quick-stats">
+            <div class="quick-stat">
+              <div class="value" id="quickTotal">0</div>
+              <div class="label">Total Tests</div>
+            </div>
+            <div class="quick-stat">
+              <div class="value" id="quickAvg">0</div>
+              <div class="label">Average Score</div>
+            </div>
+            <div class="quick-stat">
+              <div class="value" id="quickLast">-</div>
+              <div class="label">Last Score</div>
+            </div>
+            <div class="quick-stat">
+              <div class="value" id="quickTrend">-</div>
+              <div class="label">Trend</div>
+            </div>
+          </div>
+          
+          <!-- Vertical Sequence of Charts -->
+          <div class="charts-sequence">
+            <!-- 1. HISTORY CHART (TOP) -->
+            <div class="chart-container">
+              <div class="chart-title">
+                <i class="fas fa-history"></i> Test History Timeline
+              </div>
+              <div class="chart-wrapper">
+                <canvas id="historyChart" aria-label="Stress history timeline chart"></canvas>
+              </div>
+              <div class="history-info">
+                <div class="info-item">
+                  <i class="fas fa-circle info-icon" style="color: var(--success);"></i>
+                  <span>Low Stress: <span id="lowCount">0</span></span>
+                </div>
+                <div class="info-item">
+                  <i class="fas fa-circle info-icon" style="color: var(--warning);"></i>
+                  <span>Moderate: <span id="moderateCount">0</span></span>
+                </div>
+                <div class="info-item">
+                  <i class="fas fa-circle info-icon" style="color: var(--danger);"></i>
+                  <span>High Stress: <span id="highCount">0</span></span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- 2. SCORE DISTRIBUTION (BELOW HISTORY) -->
+            <div class="chart-container">
+              <div class="chart-title">
+                <i class="fas fa-chart-pie"></i> Score Distribution
+              </div>
+              <div class="distribution-wrapper">
+                <canvas id="distributionChart" aria-label="Stress score distribution chart"></canvas>
+              </div>
+              
+              <!-- Score Breakdown -->
+              <div class="score-breakdown">
+                <div class="breakdown-item">
+                  <div class="breakdown-value" id="breakdownLow">0</div>
+                  <div class="breakdown-label">Low Stress</div>
+                  <div class="small">(0-13)</div>
+                </div>
+                <div class="breakdown-item">
+                  <div class="breakdown-value" id="breakdownModerate">0</div>
+                  <div class="breakdown-label">Moderate</div>
+                  <div class="small">(14-26)</div>
+                </div>
+                <div class="breakdown-item">
+                  <div class="breakdown-value" id="breakdownHigh">0</div>
+                  <div class="breakdown-label">High Stress</div>
+                  <div class="small">(27-40)</div>
+                </div>
+              </div>
+              
+              <!-- Category Guide -->
+              <div class="category-guide">
+                <div class="guide-item">
+                  <div class="guide-range">0-13</div>
+                  <div class="guide-label">Low Stress</div>
+                </div>
+                <div class="guide-item">
+                  <div class="guide-range">14-26</div>
+                  <div class="guide-label">Moderate</div>
+                </div>
+                <div class="guide-item">
+                  <div class="guide-range">27-40</div>
+                  <div class="guide-label">High Stress</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="small" style="margin-top:12px; text-align: center; padding: 8px; background: rgba(43,135,240,0.05); border-radius: 6px;">
+            <i class="fas fa-info-circle"></i> Your data is stored locally in your browser. Last 50 tests are saved.
+          </div>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- MODALS -->
+    <div id="quickRelaxModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title"><i class="fas fa-spa"></i> Quick Relaxation Exercise</h3>
+          <button class="close-btn" data-modal="quickRelaxModal">&times;</button>
+        </div>
+        <p>Follow these steps for a quick 2-minute relaxation:</p>
+        <ol>
+          <li>Close your eyes and take a deep breath</li>
+          <li>Tense your shoulders for 5 seconds, then release</li>
+          <li>Repeat for your hands, arms, and legs</li>
+          <li>Imagine a peaceful place for 30 seconds</li>
+          <li>Take 5 deep, slow breaths</li>
+        </ol>
+        <div style="text-align: center; margin-top: 20px;">
+          <button class="btn" id="startRelaxation">
+            <i class="fas fa-play-circle"></i> Start 2-Minute Relaxation
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gratitudeModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title"><i class="fas fa-heart"></i> Gratitude Journal</h3>
+          <button class="close-btn" data-modal="gratitudeModal">&times;</button>
+        </div>
+        <p>Writing down things you're grateful for can reduce stress by up to 28%.</p>
+        <textarea id="gratitudeText" placeholder="Write 3 things you're grateful for today..." rows="4" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.1); margin: 12px 0;"></textarea>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn" id="saveGratitude">
+            <i class="fas fa-save"></i> Save Entry
+          </button>
+          <button class="btn secondary" id="clearGratitude">
+            <i class="fas fa-trash"></i> Clear
+          </button>
+        </div>
+        <div id="gratitudeHistory" style="margin-top: 18px; max-height: 200px; overflow-y: auto;">
+          <div class="small"><strong>Previous Entries:</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tipsModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title"><i class="fas fa-tips"></i> Personalized Stress Tips</h3>
+          <button class="close-btn" data-modal="tipsModal">&times;</button>
+        </div>
+        <div id="personalizedTips">
+          <p>Complete the questionnaire to get personalized stress management tips.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPDATED: HELP MODALS (NO PHONE NUMBERS) -->
+    <div id="therapyHelpModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title"><i class="fas fa-user-md"></i> Professional Help Resources</h3>
+          <button class="close-btn" data-modal="therapyHelpModal">&times;</button>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin-bottom: 12px;">Finding Professional Support</h4>
+          <p>When considering professional help, you can:</p>
+          <ol style="padding-left: 20px; margin: 12px 0;">
+            <li>Consult with your primary care physician for referrals</li>
+            <li>Check with your insurance provider for covered mental health services</li>
+            <li>Ask trusted friends or family for recommendations</li>
+            <li>Research licensed therapists in your area</li>
+          </ol>
+        </div>
+        
+        <div>
+          <h4 style="margin-bottom: 12px;">Online Resources</h4>
+          <ul class="resource-list">
+            <li><i class="fas fa-search resource-icon"></i> <strong>PsychologyToday Directory</strong> - Find therapists by location and specialty</li>
+            <li><i class="fas fa-heart resource-icon"></i> <strong>GoodTherapy.org</strong> - Vetted therapists with various approaches</li>
+            <li><i class="fas fa-laptop resource-icon"></i> <strong>BetterHelp & Talkspace</strong> - Online therapy platforms</li>
+            <li><i class="fas fa-graduation-cap resource-icon"></i> <strong>University counseling centers</strong> - Often offer sliding scale fees</li>
+          </ul>
+        </div>
+        
+        <div style="margin-top: 16px; padding: 12px; background: rgba(43,135,240,0.05); border-radius: 8px;">
+          <p class="small"><strong>Common therapeutic approaches:</strong></p>
+          <ul class="small" style="padding-left: 20px; margin: 8px 0;">
+            <li><strong>CBT</strong> (Cognitive Behavioral Therapy) - Focuses on thought patterns</li>
+            <li><strong>Mindfulness-based therapy</strong> - Incorporates meditation practices</li>
+            <li><strong>Acceptance and Commitment Therapy (ACT)</strong> - Focuses on values</li>
+            <li><strong>Solution-focused therapy</strong> - Goal-oriented approach</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div id="selfHelpModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title"><i class="fas fa-book-medical"></i> Self-Help Tools & Resources</h3>
+          <button class="close-btn" data-modal="selfHelpModal">&times;</button>
+        </div>
+        
+        <div class="intervention-levels">
+          <div class="intervention-card low">
+            <div class="intervention-level">
+              <i class="fas fa-check-circle" style="color: var(--success);"></i>
+              For Low Stress
+            </div>
+            <div class="intervention-desc">Maintenance & Prevention</div>
+            <div class="intervention-actions">
+              <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+                <i class="fas fa-walking"></i> Daily Walks
+              </button>
+              <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+                <i class="fas fa-book"></i> Journaling
+              </button>
+            </div>
+          </div>
+          
+          <div class="intervention-card moderate">
+            <div class="intervention-level">
+              <i class="fas fa-exclamation-circle" style="color: var(--warning);"></i>
+              For Moderate Stress
+            </div>
+            <div class="intervention-desc">Active Management</div>
+            <div class="intervention-actions">
+              <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+                <i class="fas fa-spa"></i> Meditation
+              </button>
+              <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+                <i class="fas fa-dumbbell"></i> Exercise
+              </button>
+            </div>
+          </div>
+          
+          <div class="intervention-card high">
+            <div class="intervention-level">
+              <i class="fas fa-first-aid" style="color: var(--danger);"></i>
+              For High Stress
+            </div>
+            <div class="intervention-desc">Support & Guidance</div>
+            <div class="intervention-actions">
+              <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+                <i class="fas fa-hands-helping"></i> Support Network
+              </button>
+              <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+                <i class="fas fa-user-md"></i> Professional Help
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <div style="margin-top: 20px;">
+          <h4 style="margin-bottom: 12px;">Digital Wellness Resources</h4>
+          <ul class="resource-list">
+            <li><i class="fas fa-moon resource-icon"></i> <strong>Calm</strong> - Meditation & sleep resources</li>
+            <li><i class="fas fa-head-side-virus resource-icon"></i> <strong>Headspace</strong> - Mindfulness training</li>
+            <li><i class="fas fa-brain resource-icon"></i> <strong>Sanvello</strong> - CBT-based coping skills</li>
+            <li><i class="fas fa-heartbeat resource-icon"></i> <strong>MindShift CBT</strong> - Anxiety management</li>
+            <li><i class="fas fa-book-open resource-icon"></i> <strong>Woebot</strong> - Mental health chatbot</li>
+          </ul>
+        </div>
+        
+        <div style="margin-top: 16px; padding: 12px; background: rgba(20, 184, 166, 0.05); border-radius: 8px;">
+          <p class="small"><strong>Free educational resources:</strong></p>
+          <ul class="small" style="padding-left: 20px; margin: 8px 0;">
+            <li>Coursera: "The Science of Well-Being" from Yale University</li>
+            <li>edX: "Managing Your Mental Health" courses</li>
+            <li>Anxiety Canada: Free self-help resources and guides</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div id="communityModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title"><i class="fas fa-users"></i> Support Groups & Community</h3>
+          <button class="close-btn" data-modal="communityModal">&times;</button>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin-bottom: 12px;">Benefits of Support Networks</h4>
+          <ul style="padding-left: 20px; margin: 0;">
+            <li>Reduces feelings of isolation and loneliness</li>
+            <li>Provides practical coping strategies from others</li>
+            <li>Offers hope through shared experiences</li>
+            <li>Creates accountability for self-care practices</li>
+          </ul>
+        </div>
+        
+        <div>
+          <h4 style="margin-bottom: 12px;">Finding Community Support</h4>
+          <ul class="resource-list">
+            <li><i class="fas fa-hands-helping resource-icon"></i> <strong>NAMI Connection</strong> - Peer-led support groups</li>
+            <li><i class="fas fa-church resource-icon"></i> <strong>DBSA</strong> - Support for mood disorders</li>
+            <li><i class="fas fa-hands resource-icon"></i> <strong>ADAA</strong> - Anxiety & depression support</li>
+            <li><i class="fas fa-globe resource-icon"></i> <strong>Online forums</strong> - Anonymous peer support</li>
+            <li><i class="fas fa-video resource-icon"></i> <strong>Virtual support groups</strong> - Remote participation options</li>
+          </ul>
+        </div>
+        
+        <div style="margin-top: 16px;">
+          <h4 style="margin-bottom: 12px;">Specialized Communities</h4>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+              <i class="fas fa-user-friends"></i> Workplace
+            </button>
+            <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+              <i class="fas fa-graduation-cap"></i> Students
+            </button>
+            <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+              <i class="fas fa-baby"></i> Parents
+            </button>
+            <button class="btn secondary" style="font-size: 0.8rem; padding: 6px 10px;">
+              <i class="fas fa-user-tie"></i> Professionals
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="educationModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title"><i class="fas fa-graduation-cap"></i> Stress Education</h3>
+          <button class="close-btn" data-modal="educationModal">&times;</button>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+          <h4 style="margin-bottom: 12px;">Understanding Stress</h4>
+          <p>Stress is a normal physical and psychological response to life's challenges. It becomes problematic when it's chronic or overwhelming.</p>
+          
+          <div style="margin-top: 16px; padding: 12px; background: rgba(43,135,240,0.05); border-radius: 8px;">
+            <p><strong>Types of Stress:</strong></p>
+            <ul style="padding-left: 20px; margin: 8px 0;">
+              <li><strong>Acute Stress</strong> - Short-term, immediate response</li>
+              <li><strong>Episodic Acute Stress</strong> - Frequent acute stress episodes</li>
+              <li><strong>Chronic Stress</strong> - Long-term, ongoing stress</li>
+            </ul>
+          </div>
+        </div>
+        
+        <div>
+          <h4 style="margin-bottom: 12px;">Stress Management Strategies</h4>
+          <ul class="resource-list">
+            <li><i class="fas fa-brain resource-icon"></i> <strong>Cognitive Techniques</strong> - Reframing thoughts, mindfulness</li>
+            <li><i class="fas fa-running resource-icon"></i> <strong>Physical Approaches</strong> - Exercise, yoga, deep breathing</li>
+            <li><i class="fas fa-utensils resource-icon"></i> <strong>Lifestyle Factors</strong> - Nutrition, sleep, work-life balance</li>
+            <li><i class="fas fa-users resource-icon"></i> <strong>Social Support</strong> - Connection, communication, community</li>
+            <li><i class="fas fa-clock resource-icon"></i> <strong>Time Management</strong> - Prioritization, boundaries, breaks</li>
+          </ul>
+        </div>
+        
+        <div style="margin-top: 16px; padding: 12px; background: rgba(22, 163, 74, 0.05); border-radius: 8px;">
+          <p class="small"><strong>Research-backed stress reduction:</strong></p>
+          <ul class="small" style="padding-left: 20px; margin: 8px 0;">
+            <li>Regular exercise can reduce anxiety by 20-30%</li>
+            <li>Mindfulness practice can lower cortisol levels</li>
+            <li>Social connection reduces stress hormone production</li>
+            <li>Quality sleep improves stress resilience</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification">
+      <i class="fas fa-check-circle"></i>
+      <div id="notificationText">Changes saved successfully!</div>
+    </div>
+
+    <footer>
+      <div><i class="fas fa-info-circle"></i> This tool is for educational and self-assessment purposes only. Consult with healthcare professionals for medical advice.</div>
+      <div class="small" style="margin-top: 8px;">Version 3.0 | Made with love  for mental wellbeing | Educational resource</div>
+    </footer>
+  </div>
+
+  <script>
+    /***********************************************************************
+     * Stress Level Quick Check - Enhanced Version
+     *
+     * COMPREHENSIVE STRESS DETECTION & HELP SYSTEM:
+     * - No crisis helplines or phone numbers
+     * - Educational resources only
+     * - Self-help tools and strategies
+     * - Professional guidance without specific contacts
+     *
+     * NOTE: This tool is for educational and self-assessment purposes only.
+     ***********************************************************************/
+
+    // QUESTIONS (10). Keep them short and clear for front-end use.
+    const questionsData = [
+      "In the last month, how often have you been upset because of something that happened unexpectedly?",
+      "In the last month, how often have you felt that you were unable to control the important things in your life?",
+      "In the last month, how often have you felt nervous and 'stressed'?",
+      "In the last month, how often have you felt confident about your ability to handle personal problems?",
+      "In the last month, how often have you felt that things were going your way?",
+      "In the last month, how often have you found that you could not cope with all the things that you had to do?",
+      "In the last month, how often have you been able to control irritations in your life?",
+      "In the last month, how often have you felt that you were on top of things?",
+      "In the last month, how often have you been angered because of things that were outside of your control?",
+      "In the last month, how often have you felt difficulties were piling up so high that you could not overcome them?"
+    ];
+
+    // Daily tips for rotation
+    const dailyTips = [
+      "Take 5 deep breaths when you feel overwhelmed. Inhale for 4 seconds, hold for 4, exhale for 6.",
+      "Go for a 10-minute walk outside. Natural light and movement boost mood instantly.",
+      "Practice the 5-4-3-2-1 grounding technique: Name 5 things you see, 4 you feel, 3 you hear, 2 you smell, 1 you taste.",
+      "Write down your worries for 10 minutes, then physically tear up the paper to symbolize release.",
+      "Listen to calming music or nature sounds for 15 minutes with your eyes closed.",
+      "Call or text a friend just to check in. Social connection reduces stress hormones.",
+      "Drink a glass of water. Dehydration can increase cortisol levels.",
+      "Stretch for 5 minutes. Release tension in your neck, shoulders, and back.",
+      "Limit news consumption to 30 minutes per day to reduce anxiety triggers.",
+      "Practice self-compassion: Talk to yourself like you would talk to a good friend."
+    ];
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+      // Set random daily tip
+      const dailyTipEl = document.getElementById('dailyTip');
+      const randomTip = dailyTips[Math.floor(Math.random() * dailyTips.length)];
+      dailyTipEl.textContent = randomTip;
+      
+      // Initialize dark mode
+      initDarkMode();
+      
+      // Load gratitude history
+      loadGratitudeHistory();
+      
+      // Update statistics and charts
+      updateAllCharts();
+      
+      // Set up next tip button
+      document.getElementById('nextTip').addEventListener('click', function() {
+        const newTip = dailyTips[Math.floor(Math.random() * dailyTips.length)];
+        document.getElementById('dailyTip').textContent = newTip;
+        showNotification('New tip loaded!', 'info');
+      });
+      
+      // Initialize help modals
+      initHelpModals();
+    });
+
+    // We'll render the questions dynamically as selectable options 0..4
+    const questionsContainer = document.getElementById('questions');
+
+    questionsData.forEach((qText, idx) => {
+      const qDiv = document.createElement('div');
+      qDiv.className = 'question';
+      qDiv.setAttribute('data-q', idx);
+
+      const qTitle = document.createElement('p');
+      qTitle.className = 'qtext';
+      qTitle.innerText = (idx+1) + ". " + qText;
+      qDiv.appendChild(qTitle);
+
+      const opts = document.createElement('div');
+      opts.className = 'options';
+      // options 0..4
+      const labels = ['0 - Never', '1 - Almost never', '2 - Sometimes', '3 - Fairly often', '4 - Very often'];
+      labels.forEach((label, val) => {
+        const opt = document.createElement('label');
+        opt.className = 'opt';
+        opt.tabIndex = 0;
+        opt.setAttribute('role','radio');
+        opt.setAttribute('aria-checked','false');
+        opt.setAttribute('data-val', val);
+
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'q' + idx;
+        radio.value = val;
+        radio.setAttribute('aria-label', label);
+
+        const span = document.createElement('span');
+        span.innerText = label;
+
+        opt.appendChild(radio);
+        opt.appendChild(span);
+
+        // clicking label selects option visually
+        opt.addEventListener('click', () => {
+          selectOption(idx, val);
+          updateProgress();
+        });
+
+        // keyboard selection
+        opt.addEventListener('keydown', (e) => {
+          if(e.key === 'Enter' || e.key === ' '){
+            e.preventDefault();
+            selectOption(idx, val);
+            updateProgress();
+          }
+        });
+
+        opts.appendChild(opt);
+      });
+
+      qDiv.appendChild(opts);
+      questionsContainer.appendChild(qDiv);
+    });
+
+    function selectOption(qIndex, val){
+      const qDiv = document.querySelector(`.question[data-q='${qIndex}']`);
+      const opts = qDiv.querySelectorAll('.opt');
+      opts.forEach(o=>{
+        o.classList.remove('selected');
+        o.setAttribute('aria-checked','false');
+        const input = o.querySelector('input');
+        if(input) input.checked = false;
+      });
+      // select the chosen
+      const chosen = qDiv.querySelector(`.opt[data-val='${val}']`);
+      if(chosen){
+        chosen.classList.add('selected');
+        chosen.setAttribute('aria-checked','true');
+        const input = chosen.querySelector('input');
+        if(input) input.checked = true;
+      }
+    }
+
+    // Update progress bar
+    function updateProgress() {
+      const vals = getFormValues();
+      const answered = vals.filter(v => v !== null).length;
+      const progress = (answered / questionsData.length) * 100;
+      
+      document.getElementById('answeredCount').textContent = answered;
+      document.getElementById('progressFill').style.width = `${progress}%`;
+    }
+
+    // Load any saved answers from localStorage (draft)
+    function loadDraft(){
+      try {
+        const draft = JSON.parse(localStorage.getItem('stress_draft') || '{}');
+        if(draft && Object.keys(draft).length){
+          Object.entries(draft).forEach(([k,v])=>{
+            const idx = parseInt(k.replace('q',''));
+            const qDiv = document.querySelector(`.question[data-q='${idx}']`);
+            if(qDiv){
+              selectOption(idx, v);
+            }
+          });
+          updateProgress();
+          showNotification('Draft answers loaded', 'info');
+        }
+      } catch(e){}
+    }
+    loadDraft();
+
+    // Save as draft on any change
+    document.addEventListener('change', (e)=>{
+      const formVals = getFormValues();
+      // save only selected
+      const draft = {};
+      for(let i=0;i<formVals.length;i++){
+        if(formVals[i] !== null) draft['q'+i] = formVals[i];
+      }
+      localStorage.setItem('stress_draft', JSON.stringify(draft));
+    });
+
+    // Manual save draft button
+    document.getElementById('saveDraftBtn').addEventListener('click', function() {
+      const formVals = getFormValues();
+      const draft = {};
+      for(let i=0;i<formVals.length;i++){
+        if(formVals[i] !== null) draft['q'+i] = formVals[i];
+      }
+      localStorage.setItem('stress_draft', JSON.stringify(draft));
+      showNotification('Draft saved successfully!', 'success');
+    });
+
+    function getFormValues(){
+      const values = [];
+      for(let i=0;i<questionsData.length;i++){
+        const qDiv = document.querySelector(`.question[data-q='${i}']`);
+        const checked = qDiv.querySelector('input[type="radio"]:checked');
+        values.push(checked ? parseInt(checked.value) : null);
+      }
+      return values;
+    }
+
+    const form = document.getElementById('stressForm');
+    const resultSection = document.getElementById('result');
+    const scoreVal = document.getElementById('scoreVal');
+    const scoreBadge = document.getElementById('scoreBadge');
+    const categoryText = document.getElementById('categoryText');
+    const suggestionsDiv = document.getElementById('suggestions');
+    const stressDetectionDiv = document.getElementById('stressDetection');
+    const submitBtn = document.getElementById('submitBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const clearHistoryBtn = document.getElementById('clearHistory');
+
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const vals = getFormValues();
+      // ensure all answered
+      if(vals.some(v => v === null)){
+        alert('Please answer all questions (choose 0-4 for each).');
+        return;
+      }
+      // calculate score digit by digit (explicit)
+      // sum values
+      let total = 0;
+      for (let i = 0; i < vals.length; i++) {
+        // add each digit explicitly to avoid mistakes
+        total = total + Number(vals[i]);
+      }
+      // show results
+      scoreVal.innerText = total;
+      const cat = categorize(total);
+      
+      // Update badge
+      scoreBadge.textContent = cat.label;
+      scoreBadge.className = 'badge ' + cat.level;
+      
+      categoryText.innerHTML = `${cat.desc}`;
+      categoryText.style.marginBottom = '8px';
+
+      // suggestions
+      suggestionsDiv.innerHTML = '';
+      renderSuggestions(cat.level);
+
+      // Show stress detection and help
+      stressDetectionDiv.innerHTML = '';
+      renderStressDetectionAndHelp(cat.level, total);
+      stressDetectionDiv.style.display = 'block';
+
+      resultSection.style.display = 'block';
+
+      // save to history
+      saveHistory(total);
+      updateAllCharts();
+
+      // clear draft storage after submission
+      localStorage.removeItem('stress_draft');
+      
+      // Show personalized tips in modal
+      updatePersonalizedTips(cat.level);
+      
+      showNotification('Assessment completed! Resources are now available.', 'success');
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      // unselect all
+      document.querySelectorAll('.opt').forEach(o=>{
+        o.classList.remove('selected');
+        o.setAttribute('aria-checked','false');
+        const input = o.querySelector('input');
+        if(input) input.checked = false;
+      });
+      resultSection.style.display = 'none';
+      stressDetectionDiv.style.display = 'none';
+      localStorage.removeItem('stress_draft');
+      updateProgress();
+      showNotification('Answers reset', 'info');
+    });
+
+    clearHistoryBtn.addEventListener('click', ()=>{
+      if(confirm('Clear all saved stress history from your browser?')){
+        localStorage.removeItem('stress_history');
+        localStorage.removeItem('gratitude_entries');
+        updateAllCharts();
+        showNotification('History cleared', 'info');
+      }
+    });
+
+    function categorize(score){
+      if(score <= 13){
+        return {level:'low', label:'Low Stress', desc:'Your stress level appears low. Keep up healthy habits to maintain wellbeing.'};
+      } else if(score <= 26){
+        return {level:'moderate', label:'Moderate Stress', desc:'You are experiencing moderate stress. Consider implementing stress-management practices.'};
+      } else {
+        return {level:'high', label:'High Stress', desc:'Your stress level is elevated. Consider exploring support options.'};
+      }
+    }
+
+    function renderSuggestions(level){
+      const ul = document.createElement('ul');
+      ul.style.paddingLeft = '18px';
+      ul.style.margin = '0';
+
+      // common suggestions
+      const baseSuggestions = [
+        "Try short daily relaxation (5–10 mins) like deep breathing or progressive muscle relaxation.",
+        "Keep a consistent sleep schedule and limit screen time before bed.",
+        "Break tasks into smaller steps and prioritize; avoid multitasking where possible.",
+      ];
+
+      baseSuggestions.forEach(s=>{
+        const li = document.createElement('li'); li.innerText = s; ul.appendChild(li);
+      });
+
+      if(level === 'moderate'){
+        const add = document.createElement('li');
+        add.innerText = "Try light exercise (walks, stretching) and schedule short breaks during work/study.";
+        ul.appendChild(add);
+      } else if(level === 'high'){
+        const add1 = document.createElement('li');
+        add1.innerText = "Consider talking to trusted friends or family members.";
+        const add2 = document.createElement('li');
+        add2.innerText = "Explore professional support options for additional guidance.";
+        ul.appendChild(add1); ul.appendChild(add2);
+      }
+
+      const note = document.createElement('p');
+      note.className = 'small';
+      note.style.marginTop = '8px';
+      note.innerText = "Note: This is a self-assessment tool for educational purposes. Consult healthcare professionals for medical advice.";
+
+      suggestionsDiv.appendChild(ul);
+      suggestionsDiv.appendChild(note);
+    }
+
+    // STRESS DETECTION & HELP SYSTEM
+    function renderStressDetectionAndHelp(level, score) {
+      const detectionDiv = document.getElementById('stressDetection');
+      
+      let alertClass = '';
+      let alertIcon = '';
+      let alertTitle = '';
+      let alertMessage = '';
+      let recommendedActions = [];
+      let importantNotice = '';
+      
+      if (level === 'low') {
+        alertClass = 'stress-alert low';
+        alertIcon = '<i class="fas fa-check-circle alert-icon" style="color: var(--success);"></i>';
+        alertTitle = 'Low Stress Level';
+        alertMessage = 'Your stress level appears to be within a manageable range. Consider these maintenance strategies:';
+        recommendedActions = [
+          'Continue regular exercise and movement',
+          'Maintain social connections and support networks',
+          'Practice mindfulness or meditation regularly',
+          'Prioritize 7-9 hours of quality sleep nightly'
+        ];
+      } else if (level === 'moderate') {
+        alertClass = 'stress-alert moderate';
+        alertIcon = '<i class="fas fa-exclamation-circle alert-icon" style="color: var(--warning);"></i>';
+        alertTitle = 'Moderate Stress Level';
+        alertMessage = 'You\'re experiencing moderate stress. These strategies may help:';
+        recommendedActions = [
+          'Schedule brief relaxation breaks throughout your day',
+          'Practice deep breathing exercises 2-3 times daily',
+          'Limit caffeine and ensure balanced nutrition',
+          'Take regular breaks during work or study sessions'
+        ];
+      } else {
+        alertClass = 'stress-alert';
+        alertIcon = '<i class="fas fa-exclamation-triangle alert-icon" style="color: var(--danger);"></i>';
+        alertTitle = 'Elevated Stress Level';
+        alertMessage = 'Your stress level appears elevated. Consider these approaches:';
+        recommendedActions = [
+          'Explore professional support options',
+          'Reach out to trusted friends or family members',
+          'Prioritize rest and self-care activities',
+          'Consider lifestyle adjustments to reduce stressors'
+        ];
+        
+        if (score >= 35) {
+          importantNotice = `
+            <div class="important-notice" style="margin-top: 16px;">
+              <div class="important-header">
+                <i class="fas fa-info-circle important-icon"></i>
+                <h4 class="important-title">Additional Consideration</h4>
+              </div>
+              <div class="important-content">
+                <p>Your score suggests significant stress. You may want to:</p>
+                <ul style="margin: 8px 0; padding-left: 20px;">
+                  <li>Consider consulting with a healthcare professional</li>
+                  <li>Connect with your support network for additional perspective</li>
+                  <li>Explore professional guidance for stress management</li>
+                </ul>
+              </div>
+            </div>
+          `;
+        }
+      }
+      
+      // Create alert HTML
+      const alertHTML = `
+        <div class="${alertClass}">
+          <div class="alert-header">
+            ${alertIcon}
+            <h3 class="alert-title">${alertTitle}</h3>
+          </div>
+          <p>${alertMessage}</p>
+          <ul style="margin: 12px 0; padding-left: 20px;">
+            ${recommendedActions.map(action => `<li>${action}</li>`).join('')}
+          </ul>
+          
+          <div class="help-action-buttons">
+            <button class="btn ${level === 'high' ? 'danger' : level === 'moderate' ? 'warning' : 'success'}" id="getHelpNow">
+              <i class="fas fa-hands-helping"></i> Explore Resources
+            </button>
+            <button class="btn secondary" id="viewSelfHelp">
+              <i class="fas fa-book-medical"></i> Self-Help Tools
+            </button>
+          </div>
+          
+          ${importantNotice || ''}
+        </div>
+      `;
+      
+      detectionDiv.innerHTML = alertHTML;
+      
+      // Add event listeners to buttons
+      setTimeout(() => {
+        if (document.getElementById('getHelpNow')) {
+          document.getElementById('getHelpNow').addEventListener('click', function() {
+            openHelpModalBasedOnLevel(level);
+          });
+        }
+        
+        if (document.getElementById('viewSelfHelp')) {
+          document.getElementById('viewSelfHelp').addEventListener('click', function() {
+            document.getElementById('selfHelpModal').style.display = 'flex';
+          });
+        }
+      }, 100);
+    }
+    
+    function openHelpModalBasedOnLevel(level) {
+      if (level === 'high') {
+        document.getElementById('therapyHelpModal').style.display = 'flex';
+      } else if (level === 'moderate') {
+        document.getElementById('educationModal').style.display = 'flex';
+      } else {
+        document.getElementById('communityModal').style.display = 'flex';
+      }
+    }
+
+    // HISTORY (localStorage)
+    function saveHistory(score){
+      try {
+        const raw = localStorage.getItem('stress_history');
+        const arr = raw ? JSON.parse(raw) : [];
+        const now = new Date();
+        arr.push({score: score, ts: now.toISOString()});
+        // keep last 50 entries
+        if(arr.length > 50) arr.shift();
+        localStorage.setItem('stress_history', JSON.stringify(arr));
+      } catch(e){}
+    }
+
+    // Chart.js setup
+    let historyChart = null;
+    let distributionChart = null;
+    
+    function getHistory(){
+      try{
+        const raw = localStorage.getItem('stress_history');
+        const arr = raw ? JSON.parse(raw) : [];
+        return arr;
+      } catch(e){ return []; }
+    }
+    
+    function updateAllCharts() {
+      const history = getHistory();
+      updateHistoryChart(history);
+      updateDistributionChart(history);
+      updateQuickStats(history);
+      updateHistoryCounts(history);
+      updateBreakdownStats(history);
+    }
+    
+    function updateHistoryChart(history) {
+      const labels = history.map((item, index) => {
+        return `Test ${index + 1}`;
+      });
+      const data = history.map(item => item.score);
+      const ctx = document.getElementById('historyChart').getContext('2d');
+
+      if(historyChart) historyChart.destroy();
+      
+      // Determine line color based on trend
+      let lineColor = 'rgba(43,135,240,0.9)';
+      if (history.length >= 2) {
+        const lastScore = history[history.length - 1].score;
+        const prevScore = history[history.length - 2].score;
+        if (lastScore > prevScore) {
+          lineColor = 'rgba(239, 68, 68, 0.9)'; // Red for increasing stress
+        } else if (lastScore < prevScore) {
+          lineColor = 'rgba(22, 163, 74, 0.9)'; // Green for decreasing stress
+        }
+      }
+
+      historyChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Stress Score',
+            data: data,
+            fill: true,
+            tension: 0.3,
+            backgroundColor: document.body.classList.contains('dark-mode') 
+              ? 'rgba(96,165,250,0.08)' 
+              : 'rgba(43,135,240,0.08)',
+            borderColor: lineColor,
+            pointBackgroundColor: function(context) {
+              const index = context.dataIndex;
+              const value = context.dataset.data[index];
+              if (value <= 13) return 'rgba(22, 163, 74, 1)';
+              if (value <= 26) return 'rgba(245, 158, 11, 1)';
+              return 'rgba(239, 68, 68, 1)';
+            },
+            pointRadius: 4,
+            pointBorderColor: document.body.classList.contains('dark-mode') ? '#1e293b' : '#fff',
+            pointBorderWidth: 1
+          }]
+        },
+        options: {
+          scales: {
+            y: {
+              min: 0,
+              max: 40,
+              ticks: { 
+                stepSize: 5,
+                color: document.body.classList.contains('dark-mode') ? '#94a3b8' : '#6b7280',
+                callback: function(value) {
+                  if (value <= 13) return value + ' (Low)';
+                  if (value <= 26) return value + ' (Mod)';
+                  return value + ' (High)';
+                }
+              },
+              grid: {
+                color: document.body.classList.contains('dark-mode') 
+                  ? 'rgba(255,255,255,0.05)' 
+                  : 'rgba(0,0,0,0.05)'
+              }
+            },
+            x: {
+              ticks: {
+                color: document.body.classList.contains('dark-mode') ? '#94a3b8' : '#6b7280',
+              },
+              grid: {
+                color: document.body.classList.contains('dark-mode') 
+                  ? 'rgba(255,255,255,0.05)' 
+                  : 'rgba(0,0,0,0.05)'
+              }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: document.body.classList.contains('dark-mode') ? '#1e293b' : '#fff',
+              titleColor: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#111827',
+              bodyColor: document.body.classList.contains('dark-mode') ? '#e2e8f0' : '#6b7280',
+              borderColor: document.body.classList.contains('dark-mode') 
+                ? 'rgba(255,255,255,0.1)' 
+                : 'rgba(0,0,0,0.1)',
+              callbacks: {
+                label: function(context) {
+                  const score = context.raw;
+                  let category = '';
+                  if (score <= 13) category = 'Low Stress';
+                  else if (score <= 26) category = 'Moderate Stress';
+                  else category = 'High Stress';
+                  return `Score: ${score} (${category})`;
+                }
+              }
+            }
+          },
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+    }
+    
+    function updateDistributionChart(history) {
+      const scores = history.map(item => item.score);
+      const low = scores.filter(s => s <= 13).length;
+      const moderate = scores.filter(s => s > 13 && s <= 26).length;
+      const high = scores.filter(s => s > 26).length;
+      
+      const ctx = document.getElementById('distributionChart').getContext('2d');
+      
+      if (distributionChart) distributionChart.destroy();
+      
+      distributionChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Low Stress', 'Moderate Stress', 'High Stress'],
+          datasets: [{
+            data: [low, moderate, high],
+            backgroundColor: [
+              'rgba(22, 163, 74, 0.8)',
+              'rgba(245, 158, 11, 0.8)',
+              'rgba(239, 68, 68, 0.8)'
+            ],
+            borderColor: [
+              'rgba(22, 163, 74, 1)',
+              'rgba(245, 158, 11, 1)',
+              'rgba(239, 68, 68, 1)'
+            ],
+            borderWidth: 1,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: {
+                boxWidth: 12,
+                padding: 15,
+                font: {
+                  size: 11
+                },
+                color: document.body.classList.contains('dark-mode') ? '#94a3b8' : '#6b7280'
+              }
+            },
+            tooltip: {
+              backgroundColor: document.body.classList.contains('dark-mode') ? '#1e293b' : '#fff',
+              titleColor: document.body.classList.contains('dark-mode') ? '#f1f5f9' : '#111827',
+              bodyColor: document.body.classList.contains('dark-mode') ? '#e2e8f0' : '#6b7280',
+              borderColor: document.body.classList.contains('dark-mode') 
+                ? 'rgba(255,255,255,0.1)' 
+                : 'rgba(0,0,0,0.1)',
+              callbacks: {
+                label: function(context) {
+                  const label = context.label || '';
+                  const value = context.raw || 0;
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                  return `${label}: ${value} (${percentage}%)`;
+                }
+              }
+            }
+          },
+          cutout: '65%'
+        }
+      });
+    }
+    
+    function updateQuickStats(history) {
+      const totalTests = history.length;
+      const lastScore = totalTests > 0 ? history[history.length-1].score : '-';
+      
+      // Calculate average
+      let avgScore = 0;
+      if (totalTests > 0) {
+        const sum = history.reduce((acc, item) => acc + item.score, 0);
+        avgScore = (sum / totalTests).toFixed(1);
+      }
+      
+      // Calculate trend
+      let trend = '-';
+      if (history.length >= 2) {
+        const lastScore = history[history.length - 1].score;
+        const prevScore = history[history.length - 2].score;
+        const diff = lastScore - prevScore;
+        if (diff > 0) trend = `+${diff}`;
+        else if (diff < 0) trend = `${diff}`;
+        else trend = '0';
+      }
+      
+      document.getElementById('quickTotal').textContent = totalTests;
+      document.getElementById('quickAvg').textContent = avgScore;
+      document.getElementById('quickLast').textContent = lastScore;
+      document.getElementById('quickTrend').textContent = trend;
+      
+      // Update history count text
+      document.getElementById('historyCount').textContent = `${totalTests} test${totalTests !== 1 ? 's' : ''} completed`;
+    }
+    
+    function updateHistoryCounts(history) {
+      const scores = history.map(item => item.score);
+      const low = scores.filter(s => s <= 13).length;
+      const moderate = scores.filter(s => s > 13 && s <= 26).length;
+      const high = scores.filter(s => s > 26).length;
+      
+      document.getElementById('lowCount').textContent = low;
+      document.getElementById('moderateCount').textContent = moderate;
+      document.getElementById('highCount').textContent = high;
+    }
+    
+    function updateBreakdownStats(history) {
+      const scores = history.map(item => item.score);
+      const low = scores.filter(s => s <= 13).length;
+      const moderate = scores.filter(s => s > 13 && s <= 26).length;
+      const high = scores.filter(s => s > 26).length;
+      
+      document.getElementById('breakdownLow').textContent = low;
+      document.getElementById('breakdownModerate').textContent = moderate;
+      document.getElementById('breakdownHigh').textContent = high;
+    }
+
+    // initial chart render
+    updateAllCharts();
+
+    // Breathing exercise logic
+    let breathInterval = null;
+    let breathPhase = 0;
+    const phases = [
+      {text:'Breathe in', duration:4000},   // 4s inhale
+      {text:'Hold', duration:4000},         // 4s hold
+      {text:'Exhale', duration:6000},       // 6s exhale
+      {text:'Hold', duration:2000}          // 2s rest
+    ];
+    const breathCircle = document.getElementById('breathCircle');
+    const breathText = document.getElementById('breathText');
+    const breathStage = document.getElementById('breathStage');
+    const startBreathBtn = document.getElementById('startBreath');
+    const startBreath30Btn = document.getElementById('startBreath30');
+    const stopBreathBtn = document.getElementById('stopBreath');
+
+    function startBreathing(totalSecs = 60){
+      stopBreathing();
+      const start = Date.now();
+      breathPhase = 0;
+      breathStage.innerText = `Remaining ${Math.ceil(totalSecs)}s`;
+      breathText.innerText = phases[0].text;
+      breathCircle.classList.add('expanded');
+      let elapsed = 0;
+      let phaseIndex = 0;
+      let phaseEnd = Date.now() + phases[0].duration;
+
+      breathInterval = setInterval(()=>{
+        elapsed = Math.floor((Date.now()-start)/1000);
+        const remaining = Math.max(0, totalSecs - elapsed);
+        breathStage.innerText = `Remaining ${remaining}s`;
+
+        if(Date.now() >= phaseEnd){
+          phaseIndex = (phaseIndex + 1) % phases.length;
+          phaseEnd = Date.now() + phases[phaseIndex].duration;
+          breathText.innerText = phases[phaseIndex].text;
+          // visual expand on inhale only
+          if(phases[phaseIndex].text === 'Breathe in'){
+            breathCircle.classList.add('expanded');
+          } else {
+            breathCircle.classList.remove('expanded');
+          }
+        }
+        // stop after totalSecs
+        if(elapsed >= totalSecs){
+          stopBreathing();
+          breathStage.innerText = 'Completed';
+          showNotification('Breathing exercise completed!', 'success');
+        }
+      }, 200);
+    }
+
+    function stopBreathing(){
+      if(breathInterval) clearInterval(breathInterval);
+      breathInterval = null;
+      breathCircle.classList.remove('expanded');
+      breathText.innerText = 'Ready';
+      breathStage.innerText = 'Start a guided breathing session';
+    }
+
+    startBreathBtn.addEventListener('click', ()=> startBreathing(60));
+    startBreath30Btn.addEventListener('click', ()=> startBreathing(30));
+    stopBreathBtn.addEventListener('click', stopBreathing);
+
+    // Modal functionality
+    function initModals() {
+      // Quick relax modal
+      document.getElementById('quickRelaxBtn').addEventListener('click', function() {
+        document.getElementById('quickRelaxModal').style.display = 'flex';
+      });
+      
+      // Gratitude modal
+      document.getElementById('gratitudeBtn').addEventListener('click', function() {
+        document.getElementById('gratitudeModal').style.display = 'flex';
+      });
+      
+      // Tips modal
+      document.getElementById('tipsBtn').addEventListener('click', function() {
+        document.getElementById('tipsModal').style.display = 'flex';
+      });
+      
+      // Export modal
+      document.getElementById('exportBtn').addEventListener('click', function() {
+        exportData();
+      });
+      
+      // Close buttons
+      document.querySelectorAll('.close-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const modalId = this.getAttribute('data-modal');
+          document.getElementById(modalId).style.display = 'none';
+        });
+      });
+      
+      // Close modal when clicking outside
+      document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('click', function(e) {
+          if (e.target === this) {
+            this.style.display = 'none';
+          }
+        });
+      });
+      
+      // Start relaxation timer
+      document.getElementById('startRelaxation').addEventListener('click', function() {
+        const modal = document.getElementById('quickRelaxModal');
+        modal.style.display = 'none';
+        showNotification('Starting 2-minute relaxation...', 'info');
+        
+        // Simple relaxation timer
+        let timeLeft = 120;
+        const relaxTimer = setInterval(() => {
+          timeLeft--;
+          if (timeLeft <= 0) {
+            clearInterval(relaxTimer);
+            showNotification('Relaxation exercise completed!', 'success');
+          }
+        }, 1000);
+      });
+      
+      // Save gratitude entry
+      document.getElementById('saveGratitude').addEventListener('click', function() {
+        const text = document.getElementById('gratitudeText').value.trim();
+        if (text) {
+          saveGratitudeEntry(text);
+          document.getElementById('gratitudeText').value = '';
+          showNotification('Gratitude entry saved!', 'success');
+        } else {
+          alert('Please write something first!');
+        }
+      });
+      
+      // Clear gratitude
+      document.getElementById('clearGratitude').addEventListener('click', function() {
+        document.getElementById('gratitudeText').value = '';
+      });
+    }
+    
+    // Initialize help modals
+    function initHelpModals() {
+      // Therapy help modal
+      document.getElementById('therapyHelpBtn').addEventListener('click', function() {
+        document.getElementById('therapyHelpModal').style.display = 'flex';
+      });
+      
+      // Self-help modal
+      document.getElementById('selfHelpBtn').addEventListener('click', function() {
+        document.getElementById('selfHelpModal').style.display = 'flex';
+      });
+      
+      // Community modal
+      document.getElementById('communityBtn').addEventListener('click', function() {
+        document.getElementById('communityModal').style.display = 'flex';
+      });
+      
+      // Education modal
+      document.getElementById('educationBtn').addEventListener('click', function() {
+        document.getElementById('educationModal').style.display = 'flex';
+      });
+    }
+    
+    function saveGratitudeEntry(text) {
+      try {
+        const entries = JSON.parse(localStorage.getItem('gratitude_entries') || '[]');
+        const now = new Date();
+        entries.push({
+          text: text,
+          date: now.toISOString()
+        });
+        // Keep last 20 entries
+        if (entries.length > 20) entries.shift();
+        localStorage.setItem('gratitude_entries', JSON.stringify(entries));
+        loadGratitudeHistory();
+      } catch(e) {
+        console.error('Error saving gratitude:', e);
+      }
+    }
+    
+    function loadGratitudeHistory() {
+      try {
+        const entries = JSON.parse(localStorage.getItem('gratitude_entries') || '[]');
+        const container = document.getElementById('gratitudeHistory');
+        container.innerHTML = '<div class="small"><strong>Previous Entries:</strong></div>';
+        
+        if (entries.length === 0) {
+          container.innerHTML += '<p class="small" style="margin-top: 8px;">No previous entries found.</p>';
+          return;
+        }
+        
+        entries.slice().reverse().forEach((entry, index) => {
+          if (index < 5) { // Show only last 5
+            const div = document.createElement('div');
+            div.className = 'small';
+            div.style.marginTop = '8px';
+            div.style.padding = '8px';
+            div.style.background = 'rgba(0,0,0,0.02)';
+            div.style.borderRadius = '6px';
+            
+            const date = new Date(entry.date);
+            div.innerHTML = `<strong>${date.toLocaleDateString()}:</strong> ${entry.text}`;
+            container.appendChild(div);
+          }
+        });
+      } catch(e) {
+        console.error('Error loading gratitude:', e);
+      }
+    }
+    
+    function updatePersonalizedTips(level) {
+      const container = document.getElementById('personalizedTips');
+      container.innerHTML = '';
+      
+      let tips = [];
+      
+      if (level === 'low') {
+        tips = [
+          "Maintain your healthy habits - consistency is key for long-term wellbeing.",
+          "Consider starting a mindfulness practice to build resilience.",
+          "Help others manage their stress - teaching reinforces your own learning."
+        ];
+      } else if (level === 'moderate') {
+        tips = [
+          "Schedule 10-minute 'worry periods' each day to contain anxious thoughts.",
+          "Practice saying 'no' to non-essential commitments to reduce overload.",
+          "Try the 20-20-20 rule: Every 20 minutes, look at something 20 feet away for 20 seconds."
+        ];
+      } else {
+        tips = [
+          "Explore professional support options for personalized guidance.",
+          "Consider lifestyle adjustments to reduce ongoing stressors.",
+          "Create a self-care plan with specific, manageable steps."
+        ];
+      }
+      
+      tips.forEach(tip => {
+        const p = document.createElement('p');
+        p.style.margin = '8px 0';
+        p.innerHTML = `<i class="fas fa-check-circle" style="color: var(--accent); margin-right: 8px;"></i> ${tip}`;
+        container.appendChild(p);
+      });
+    }
+    
+    // Export data functionality
+    function exportData() {
+      const history = getHistory();
+      if (history.length === 0) {
+        alert('No data to export.');
+        return;
+      }
+      
+      let csv = 'Date,Score,Category\n';
+      history.forEach(item => {
+        const date = new Date(item.ts);
+        const cat = categorize(item.score).label;
+        csv += `"${date.toLocaleString()}","${item.score}","${cat}"\n`;
+      });
+      
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'stress-history.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      showNotification('Data exported as CSV!', 'success');
+    }
+    
+    // Notification system
+    function showNotification(message, type = 'info') {
+      const notification = document.getElementById('notification');
+      const text = document.getElementById('notificationText');
+      
+      text.textContent = message;
+      notification.className = `notification ${type}`;
+      notification.classList.add('show');
+      
+      setTimeout(() => {
+        notification.classList.remove('show');
+      }, 3000);
+    }
+    
+    // Dark mode functionality - FIXED FOR BETTER VISIBILITY
+    function initDarkMode() {
+      const themeToggle = document.getElementById('themeToggle');
+      const themeIcon = themeToggle.querySelector('.theme-toggle-icon');
+      
+      // Check for saved theme preference
+      const savedTheme = localStorage.getItem('stress-app-theme');
+      if (savedTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+        themeIcon.className = 'fas fa-sun theme-toggle-icon';
+        themeToggle.innerHTML = '<i class="fas fa-sun theme-toggle-icon"></i> Light Mode';
+      }
+      
+      themeToggle.addEventListener('click', function() {
+        document.body.classList.toggle('dark-mode');
+        
+        if (document.body.classList.contains('dark-mode')) {
+          localStorage.setItem('stress-app-theme', 'dark');
+          themeIcon.className = 'fas fa-sun theme-toggle-icon';
+          this.innerHTML = '<i class="fas fa-sun theme-toggle-icon"></i> Light Mode';
+          
+          // Update all text colors for dark mode
+          document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, span, div, li').forEach(el => {
+            if (!el.classList.contains('badge') && 
+                !el.classList.contains('btn') && 
+                !el.classList.contains('opt') &&
+                !el.classList.contains('selected')) {
+              el.style.color = el.style.color || '#f1f5f9';
+            }
+          });
+        } else {
+          localStorage.setItem('stress-app-theme', 'light');
+          themeIcon.className = 'fas fa-moon theme-toggle-icon';
+          this.innerHTML = '<i class="fas fa-moon theme-toggle-icon"></i> Dark Mode';
+          
+          // Reset text colors for light mode
+          document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, span, div, li').forEach(el => {
+            if (!el.classList.contains('badge') && 
+                !el.classList.contains('btn') && 
+                !el.classList.contains('opt') &&
+                !el.classList.contains('selected')) {
+              el.style.color = '';
+            }
+          });
+        }
+        
+        // Update chart colors for dark mode
+        updateAllCharts();
+        
+        // Update modals for dark mode
+        document.querySelectorAll('.modal-content').forEach(modal => {
+          if (document.body.classList.contains('dark-mode')) {
+            modal.style.backgroundColor = '#1e293b';
+            modal.style.color = '#f1f5f9';
+          } else {
+            modal.style.backgroundColor = '';
+            modal.style.color = '';
+          }
+        });
+      });
+    }
+    
+    // Initialize modals after DOM is loaded
+    setTimeout(initModals, 100);
+    setTimeout(initHelpModals, 200);
+
+    // initial accessibility: focus first option
+    setTimeout(()=> {
+      const firstOpt = document.querySelector('.opt');
+      if(firstOpt) firstOpt.focus();
+    }, 400);
+  </script>
+</body>
+</html>
